@@ -1,0 +1,94 @@
+"use client";
+
+import { useState } from "react";
+import type { ChunkResult } from "@/lib/types";
+
+export default function QAClient() {
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [sources, setSources] = useState<ChunkResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function ask(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setAnswer(null);
+    setSources([]);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/soru-cevap", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Bir hata olustu.");
+      } else {
+        setAnswer(data.answer);
+        setSources(data.sources || []);
+      }
+    } catch {
+      setError("Sunucuya ulasilamadi.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="card">
+        <form onSubmit={ask} className="space-y-3">
+          <label className="label">Sorunuz</label>
+          <textarea
+            className="input min-h-[90px]"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Ornek: Emniyet olaylari kac saat icinde bildirilmelidir?"
+            required
+          />
+          <button className="btn-primary" disabled={loading}>
+            {loading ? "Araniyor..." : "Sor"}
+          </button>
+        </form>
+      </div>
+
+      {error && (
+        <div className="card border-red-200 bg-red-50 text-red-700 text-sm">
+          {error}
+        </div>
+      )}
+
+      {answer && (
+        <div className="card">
+          <h2 className="font-bold text-navy mb-2">Cevap</h2>
+          <p className="whitespace-pre-wrap text-gray-800 leading-relaxed">
+            {answer}
+          </p>
+        </div>
+      )}
+
+      {sources.length > 0 && (
+        <div className="card">
+          <h2 className="font-bold text-navy mb-3">Kaynaklar</h2>
+          <div className="space-y-3">
+            {sources.map((s, i) => (
+              <div
+                key={s.chunk_id}
+                className="border-l-4 border-gold bg-gold/5 pl-3 py-2 rounded-r-lg"
+              >
+                <p className="text-sm text-gray-800">{s.content}</p>
+                <p className="text-xs text-navy font-semibold mt-1">
+                  📄 {s.title} · {s.revision}
+                  {s.page ? ` · Sayfa ${s.page}` : ""}
+                  {s.madde ? ` · ${s.madde}` : ""}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

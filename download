@@ -1,0 +1,30 @@
+import { createClient } from "@/lib/supabase/server";
+import SafetyManager from "./SafetyManager";
+
+export const dynamic = "force-dynamic";
+
+export default async function SafetyPage() {
+  const supabase = await createClient();
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user!.id)
+    .single();
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-extrabold text-navy">Safety Bildirimleri</h1>
+        <p className="text-gray-500 text-sm">
+          Emniyet olaylarini bildirin. Adil kultur ilkesi geregi iyi niyetli
+          bildirimler tesvik edilir.
+        </p>
+      </div>
+      <SafetyManager userId={user!.id} isAdmin={profile?.role === "yonetici"} />
+    </div>
+  );
+}
